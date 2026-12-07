@@ -10,7 +10,7 @@ currently being supported with security updates.
 | b0.1.2   | ❌: |
 | b0.1.1  | :x:                |
 | b0.1   | ❌ |
-| Beta   | ::white_check_mark:                |
+| Beta   | :white_check_mark:                |
 
 ## Reporting a Vulnerability
 
