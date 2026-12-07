@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Proxies{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Proxies</h1>
+  <p class="muted">Individual proxy hops. Group them into ordered chains on the Chains page.</p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>{{ 'Edit proxy' if editing else 'Add proxy' }}</h2>
+    {% if editing %}<a class="btn btn-ghost" href="{{ url_for('proxies') }}">Cancel edit</a>{% endif %}
+  </div>
+  <form method="post" action="{{ url_for('save_proxy') }}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+
+    <label>Name
+      <input type="text" name="name" required value="{{ editing.name if editing else '' }}" placeholder="tor-local">
+    </label>
+
+    <label>Type
+      <select name="type">
+        {% for ptype in proxy_types %}
+          <option value="{{ ptype }}" {{ 'selected' if editing and editing.type == ptype else '' }}>{{ ptype }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Host
+      <input type="text" name="host" required value="{{ editing.host if editing else '' }}" placeholder="127.0.0.1">
+    </label>
+
+    <label>Port
+      <input type="number" name="port" min="1" max="65535" required value="{{ editing.port if editing else 9050 }}">
+    </label>
+
+    <label>Username <span class="muted">(optional)</span>
+      <input type="text" name="username" value="{{ editing.username if editing else '' }}" autocomplete="off">
+    </label>
+
+    <label>Password <span class="muted">(optional)</span>
+      <input type="password" name="password" value="" autocomplete="new-password"
+             placeholder="{{ 'leave blank to keep current' if editing and editing.password else '' }}">
+    </label>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ 'Save changes' if editing else 'Add proxy' }}</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Proxy hops</h2><span class="muted">{{ proxies|length }} total</span></div>
+  {% if proxies %}
+  <table>
+    <thead><tr><th>Name</th><th>Type</th><th>Endpoint</th><th>Auth</th><th class="right">Actions</th></tr></thead>
+    <tbody>
+      {% for proxy in proxies %}
+      <tr>
+        <td><strong>{{ proxy.name }}</strong></td>
+        <td><span class="tag">{{ proxy.type }}</span></td>
+        <td class="mono">{{ proxy.host }}:{{ proxy.port }}</td>
+        <td>{{ proxy.username or '—' }}</td>
+        <td class="right nowrap">
+          <a class="btn btn-ghost" href="{{ url_for('proxies', edit=proxy.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('delete_proxy', proxy_id=proxy.id) }}" class="inline"
+                onsubmit="return confirm('Delete {{ proxy.name }}? It will be removed from chains.');">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No proxies yet. Add a SOCKS5 / HTTP hop above.</p>
+  {% endif %}
+</section>
+{% endblock %}

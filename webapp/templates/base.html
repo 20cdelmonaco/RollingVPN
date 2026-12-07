@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · Rolling VPN</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">◈ Rolling VPN <span class="muted">control</span></div>
+    <nav>
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('servers') }}">VPN Servers</a>
+      <a href="{{ url_for('proxies') }}">Proxies</a>
+      <a href="{{ url_for('chains') }}">Chains</a>
+      <a href="{{ url_for('logs') }}">Logs</a>
+      <a href="{{ url_for('settings_page') }}">Settings</a>
+    </nav>
+    <div id="status-pill" class="pill {{ 'pill-on' if is_running else 'pill-off' }}">
+      {{ 'running' if is_running else 'stopped' }}
+    </div>
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <span>local control panel · binds to 127.0.0.1 by default</span>
+    <span>active chain: {{ active_chain_summary }} · mode: {{ proxy_mode }}</span>
+  </footer>
+
+  <script>
+    window.CSRF_TOKEN = "{{ csrf_token() }}";
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

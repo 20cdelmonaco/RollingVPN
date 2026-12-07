@@ -1,0 +1,24 @@
+# runtime state, secrets, and generated configs
+webapp/data/
+rolling_vpn.json
+rolling_vpn.state.json
+rolling_vpn.log
+proxychains.conf
+generated_*.json
+*.pid
+*.log
+secret_key
+.env
+.env.*
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store

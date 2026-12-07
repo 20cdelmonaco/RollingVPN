@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Logs & Config{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Logs &amp; Config</h1>
+  <p class="muted">Inspect what the control panel generated and what the daemon is doing.</p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Generated rolling VPN config</h2>
+    <a class="btn btn-ghost" href="{{ url_for('logs') }}">Refresh</a>
+  </div>
+  {% if not script_exists %}<p class="flash flash-error">rolling_vpn.py was not found next to the webapp.</p>{% endif %}
+  <pre class="console">{{ generated_config }}</pre>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>proxychains.conf</h2></div>
+  <pre class="console">{{ proxychains_text }}</pre>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Manager log (last 300 lines)</h2></div>
+  <pre class="console">{{ log_tail or 'No output yet.' }}</pre>
+</section>
+{% endblock %}

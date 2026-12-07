@@ -1,0 +1,31 @@
+{
+  "backend": "command",
+  "rotation_interval": 600,
+  "health_check_url": "https://api.ipify.org",
+  "health_check_timeout": 10,
+  "startup_wait": 8,
+  "max_failover_attempts": 3,
+  "kill_switch": false,
+  "log_file": "rolling_vpn.log",
+  "state_file": "rolling_vpn.state.json",
+  "servers": [
+    {
+      "name": "provider-nyc",
+      "type": "command",
+      "up": ["mullvad", "relay", "set", "us-nyc-wg-001"],
+      "down": ["mullvad", "disconnect"]
+    },
+    {
+      "name": "provider-lax",
+      "type": "command",
+      "up": ["mullvad", "relay", "set", "us-lax-wg-002"],
+      "down": ["mullvad", "disconnect"]
+    },
+    {
+      "name": "provider-ams",
+      "type": "command",
+      "up": ["mullvad", "relay", "set", "nl-ams-wg-101"],
+      "down": ["mullvad", "disconnect"]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Dashboard</h1>
+  <p class="muted">Rolling VPN rotation status and quick controls.</p>
+</section>
+
+<section class="grid">
+  <div class="card stat">
+    <span class="stat-label">State</span>
+    <span class="stat-value" id="stat-running">{{ 'RUNNING' if is_running else 'STOPPED' }}</span>
+    <span class="muted" id="stat-pid">pid: {{ '—' if not is_running else 'active' }}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">External IP</span>
+    <span class="stat-value mono" id="stat-ip">{{ ip or 'unreachable' }}</span>
+    <span class="muted">via health check</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Backend</span>
+    <span class="stat-value">{{ settings.default_backend }}</span>
+    <span class="muted">rotate every {{ settings.rotation_interval }}s</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Kill switch</span>
+    <span class="stat-value">{{ 'ON' if settings.kill_switch else 'OFF' }}</span>
+    <span class="muted">{{ 'dry-run mode' if settings.dry_run else 'live mode' }}</span>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Rotation controls</h2>
+    <span class="muted">last server:
+      <strong>{{ last_state.server if last_state else 'none' }}</strong>
+      {% if last_state %}(index {{ last_state.index }}){% endif %}
+    </span>
+  </div>
+  <div class="actions">
+    <form method="post" action="{{ url_for('do_action', action='start') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit">Start rolling</button>
+    </form>
+    <form method="post" action="{{ url_for('do_action', action='once') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">Rotate once</button>
+    </form>
+    <form method="post" action="{{ url_for('do_action', action='stop') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">Stop</button>
+    </form>
+    <form method="post" action="{{ url_for('do_action', action='panic') }}"
+          onsubmit="return confirm('Remove the iptables kill switch immediately?');">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-danger" type="submit">Panic (remove kill switch)</button>
+    </form>
+  </div>
+</section>
+
+<section class="grid">
+  <div class="card stat"><span class="stat-label">Servers</span><span class="stat-value" id="stat-servers">{{ counts.servers }}</span><span class="muted">{{ counts.enabled }} enabled</span></div>
+  <div class="card stat"><span class="stat-label">Proxies</span><span class="stat-value" id="stat-proxies">{{ counts.proxies }}</span><span class="muted">hops available</span></div>
+  <div class="card stat"><span class="stat-label">Chains</span><span class="stat-value" id="stat-chains">{{ counts.chains }}</span><span class="muted">{{ chain_hop_count }} hops in default</span></div>
+  <div class="card stat"><span class="stat-label">Active chain</span><span class="stat-value">{{ proxy_mode }}</span><span class="muted" id="stat-chain">{{ chain_summary }}</span></div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Recent log</h2><a class="btn btn-ghost" href="{{ url_for('logs') }}">View all</a></div>
+  <pre class="console">{{ log_tail or 'No log output yet. Start the rolling VPN to see activity.' }}</pre>
+</section>
+{% endblock %}

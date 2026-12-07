@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}VPN Servers{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>VPN Servers</h1>
+  <p class="muted">The rotation book. Disabled servers are skipped when generating the rolling config.</p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>{{ 'Edit server' if editing else 'Add server' }}</h2>
+    {% if editing %}<a class="btn btn-ghost" href="{{ url_for('servers') }}">Cancel edit</a>{% endif %}
+  </div>
+  <form method="post" action="{{ url_for('save_server') }}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+
+    <label>Name
+      <input type="text" name="name" required value="{{ editing.name if editing else '' }}" placeholder="us-nyc-1">
+    </label>
+
+    <label>Backend
+      <select name="type">
+        {% for backend in backends %}
+          <option value="{{ backend }}" {{ 'selected' if editing and editing.type == backend else '' }}>{{ backend }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Config path
+      <input type="text" name="config" value="{{ editing.config if editing else '' }}" placeholder="/etc/wireguard/us-nyc-1.conf">
+      <small>wireguard / openvpn: path to the config file.</small>
+    </label>
+
+    <label>Connection name
+      <input type="text" name="connection" value="{{ editing.connection if editing else '' }}" placeholder="MyVPN NYC">
+      <small>nmcli: NetworkManager connection name.</small>
+    </label>
+
+    <label>Up command
+      <input type="text" name="up" value="{{ editing.up if editing else '' }}" placeholder="mullvad relay set us-nyc-wg-001">
+      <small>command backend only. Split into args safely.</small>
+    </label>
+
+    <label>Down command
+      <input type="text" name="down" value="{{ editing.down if editing else '' }}" placeholder="mullvad disconnect">
+      <small>command backend only.</small>
+    </label>
+
+    <label class="checkbox">
+      <input type="checkbox" name="enabled" {{ 'checked' if not editing or editing.get('enabled', True) else '' }}>
+      Enabled in rotation
+    </label>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ 'Save changes' if editing else 'Add server' }}</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Server book</h2><span class="muted">{{ servers|length }} total</span></div>
+  {% if servers %}
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Backend</th><th>Target</th><th>State</th><th class="right">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for server in servers %}
+      <tr>
+        <td><strong>{{ server.name }}</strong></td>
+        <td><span class="tag">{{ server.type }}</span></td>
+        <td class="mono ellipsis">{{ server.config or server.connection or server.up or '—' }}</td>
+        <td>
+          <span class="badge {{ 'badge-on' if server.get('enabled', True) else 'badge-off' }}">
+            {{ 'enabled' if server.get('enabled', True) else 'disabled' }}
+          </span>
+        </td>
+        <td class="right nowrap">
+          <a class="btn btn-ghost" href="{{ url_for('servers', edit=server.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('toggle_server', server_id=server.id) }}" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost" type="submit">{{ 'Disable' if server.get('enabled', True) else 'Enable' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('delete_server', server_id=server.id) }}" class="inline"
+                onsubmit="return confirm('Delete {{ server.name }}?');">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No servers yet. Add your first VPN server above.</p>
+  {% endif %}
+</section>
+{% endblock %}

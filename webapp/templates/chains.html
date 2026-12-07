@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Proxy Chains{% endblock %}
+{% block content %}
+{% set lookup = {} %}
+{% for p in proxies %}{% set _ = lookup.update({p.id: p}) %}{% endfor %}
+
+<section class="page-head">
+  <h1>Proxy Chains</h1>
+  <p class="muted">Ordered hop lists. The default chain drives proxychains/env mode. Mode is set in Settings.</p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>{{ 'Edit chain' if editing else 'Add chain' }}</h2>
+    {% if editing %}<a class="btn btn-ghost" href="{{ url_for('chains') }}">Cancel edit</a>{% endif %}
+  </div>
+  <form method="post" action="{{ url_for('save_chain') }}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+
+    <label>Name
+      <input type="text" name="name" required value="{{ editing.name if editing else '' }}" placeholder="tor-chain">
+    </label>
+
+    <label>Chain type
+      <select name="chain_type">
+        {% for ctype in chain_types %}
+          <option value="{{ ctype }}" {{ 'selected' if editing and editing.chain_type == ctype else '' }}>{{ ctype }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="full">Hops (order follows the proxy list order)
+      <select name="proxy_ids" multiple size="{{ [proxies|length, 3]|max }}">
+        {% for proxy in proxies %}
+          <option value="{{ proxy.id }}"
+            {{ 'selected' if editing and proxy.id in editing.proxy_ids else '' }}>
+            {{ proxy.name }} — {{ proxy.type }}://{{ proxy.host }}:{{ proxy.port }}
+          </option>
+        {% endfor %}
+      </select>
+      {% if not proxies %}<small>Add proxies first on the Proxies page.</small>{% endif %}
+    </label>
+
+    <label class="checkbox">
+      <input type="checkbox" name="default" {{ 'checked' if editing and editing.get('default') else '' }}>
+      Make this the default chain
+    </label>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ 'Save changes' if editing else 'Add chain' }}</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Chains</h2>
+    <form method="post" action="{{ url_for('test_proxy_chain') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost" type="submit">Test default chain</button>
+    </form>
+  </div>
+  {% if chains %}
+  <table>
+    <thead><tr><th>Name</th><th>Type</th><th>Hops</th><th>Default</th><th class="right">Actions</th></tr></thead>
+    <tbody>
+      {% for chain in chains %}
+      <tr>
+        <td><strong>{{ chain.name }}</strong></td>
+        <td><span class="tag">{{ chain.chain_type }}</span></td>
+        <td class="mono">
+          {% if chain.proxy_ids %}
+            {% for pid in chain.proxy_ids %}
+              {{ lookup[pid].name if pid in lookup else 'missing' }}{% if not loop.last %} → {% endif %}
+            {% endfor %}
+          {% else %}
+            <span class="muted">empty</span>
+          {% endif %}
+        </td>
+        <td>{% if chain.get('default') %}<span class="badge badge-on">default</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="right nowrap">
+          <a class="btn btn-ghost" href="{{ url_for('chains', edit=chain.id) }}">Edit</a>
+          {% if not chain.get('default') %}
+          <form method="post" action="{{ url_for('make_default_chain', chain_id=chain.id) }}" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost" type="submit">Set default</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('delete_chain', chain_id=chain.id) }}" class="inline"
+                onsubmit="return confirm('Delete chain {{ chain.name }}?');">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No chains yet. Add proxies, then group them into a chain above.</p>
+  {% endif %}
+</section>
+{% endblock %}
